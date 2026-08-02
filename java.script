@@ -1,0 +1,227 @@
+/* =========================================================
+   Mahe Siddiquee — Portfolio scripts (Vanilla JS)
+   Modules: loader, theme, nav, scrollspy, progress, reveal,
+   typing, skill bars, counters, particles, cursor, form
+   ========================================================= */
+(function () {
+  "use strict";
+
+  var $ = function (s, c) { return (c || document).querySelector(s); };
+  var $$ = function (s, c) { return Array.prototype.slice.call((c || document).querySelectorAll(s)); };
+
+  /* ---------- Loading screen ---------- */
+  window.addEventListener("load", function () {
+    setTimeout(function () { $("#loader").classList.add("hide"); }, 550);
+  });
+
+  /* ---------- Theme toggle (persisted) ---------- */
+  var root = document.documentElement;
+  var saved = localStorage.getItem("theme");
+  if (saved) root.setAttribute("data-theme", saved);
+  $("#themeBtn").addEventListener("click", function () {
+    var next = root.getAttribute("data-theme") === "dark" ? "light" : "dark";
+    root.setAttribute("data-theme", next);
+    localStorage.setItem("theme", next);
+  });
+
+  /* ---------- Sticky navbar + hamburger ---------- */
+  var nav = $("#nav"), burger = $("#burger"), links = $("#navLinks");
+  burger.addEventListener("click", function () {
+    var open = links.classList.toggle("open");
+    burger.classList.toggle("open", open);
+    burger.setAttribute("aria-expanded", String(open));
+  });
+  $$("#navLinks a").forEach(function (a) {
+    a.addEventListener("click", function () {
+      links.classList.remove("open");
+      burger.classList.remove("open");
+    });
+  });
+
+  /* ---------- Scroll progress, navbar state, back-to-top ---------- */
+  var bar = $("#progress"), topBtn = $("#top");
+  function onScroll() {
+    var h = document.documentElement;
+    var pct = (h.scrollTop / (h.scrollHeight - h.clientHeight)) * 100;
+    bar.style.width = pct + "%";
+    nav.classList.toggle("scrolled", h.scrollTop > 20);
+    topBtn.classList.toggle("show", h.scrollTop > 500);
+    spy();
+  }
+  window.addEventListener("scroll", onScroll, { passive: true });
+  topBtn.addEventListener("click", function () { window.scrollTo({ top: 0, behavior: "smooth" }); });
+
+  /* ---------- Scroll spy ---------- */
+  var sections = $$("main section[id]");
+  function spy() {
+    var pos = window.scrollY + 140, current = sections[0] && sections[0].id;
+    sections.forEach(function (s) { if (pos >= s.offsetTop) current = s.id; });
+    $$("#navLinks a").forEach(function (a) {
+      a.classList.toggle("active", a.getAttribute("href") === "#" + current);
+    });
+  }
+  onScroll();
+
+  /* ---------- Reveal on scroll ---------- */
+  var io = new IntersectionObserver(function (entries) {
+    entries.forEach(function (e) {
+      if (e.isIntersecting) { e.target.classList.add("in"); io.unobserve(e.target); }
+    });
+  }, { threshold: 0.12 });
+  $$(".reveal").forEach(function (el, i) {
+    el.style.transitionDelay = (i % 4) * 70 + "ms";
+    io.observe(el);
+  });
+
+  /* ---------- Typing animation ---------- */
+  var words = ["Software Engineer", "Web Developer", "Problem Solver", "AI Enthusiast", "Frontend Developer"];
+  var out = $("#typed"), wi = 0, ci = 0, deleting = false;
+  (function type() {
+    var w = words[wi];
+    ci += deleting ? -1 : 1;
+    out.textContent = w.slice(0, ci);
+    var delay = deleting ? 45 : 95;
+    if (!deleting && ci === w.length) { deleting = true; delay = 1500; }
+    else if (deleting && ci === 0) { deleting = false; wi = (wi + 1) % words.length; delay = 320; }
+    setTimeout(type, delay);
+  })();
+
+  /* ---------- Animated skill bars ---------- */
+  var barIO = new IntersectionObserver(function (entries) {
+    entries.forEach(function (e) {
+      if (!e.isIntersecting) return;
+      e.target.style.setProperty("--w", e.target.dataset.level + "%");
+      e.target.classList.add("on");
+      barIO.unobserve(e.target);
+    });
+  }, { threshold: 0.4 });
+  $$(".bar").forEach(function (b) { barIO.observe(b); });
+
+  /* ---------- Animated counters ---------- */
+  var cIO = new IntersectionObserver(function (entries) {
+    entries.forEach(function (e) {
+      if (!e.isIntersecting) return;
+      var el = e.target, target = +el.dataset.count, n = 0;
+      var step = Math.max(1, Math.round(target / 30));
+      var t = setInterval(function () {
+        n += step;
+        if (n >= target) { n = target; clearInterval(t); }
+        el.textContent = n;
+      }, 40);
+      cIO.unobserve(el);
+    });
+  }, { threshold: 0.6 });
+  $$(".count").forEach(function (c) { cIO.observe(c); });
+
+  /* ---------- Particle background ---------- */
+  var cv = $("#particles"), ctx = cv.getContext("2d"), parts = [], W, H;
+  function resize() {
+    W = cv.width = window.innerWidth;
+    H = cv.height = window.innerHeight;
+    var count = Math.min(90, Math.round(W / 16));
+    parts = [];
+    for (var i = 0; i < count; i++) {
+      parts.push({
+        x: Math.random() * W, y: Math.random() * H,
+        vx: (Math.random() - 0.5) * 0.35, vy: (Math.random() - 0.5) * 0.35,
+        r: Math.random() * 1.8 + 0.6
+      });
+    }
+  }
+  var mouse = { x: -999, y: -999 };
+  window.addEventListener("mousemove", function (e) { mouse.x = e.clientX; mouse.y = e.clientY; });
+  function draw() {
+    ctx.clearRect(0, 0, W, H);
+    var light = root.getAttribute("data-theme") === "light";
+    var base = light ? "13,20,40" : "150,180,255";
+    parts.forEach(function (p, i) {
+      p.x += p.vx; p.y += p.vy;
+      if (p.x < 0 || p.x > W) p.vx *= -1;
+      if (p.y < 0 || p.y > H) p.vy *= -1;
+      ctx.beginPath();
+      ctx.arc(p.x, p.y, p.r, 0, Math.PI * 2);
+      ctx.fillStyle = "rgba(" + base + ",.7)";
+      ctx.fill();
+      for (var j = i + 1; j < parts.length; j++) {
+        var q = parts[j], d = Math.hypot(p.x - q.x, p.y - q.y);
+        if (d < 120) {
+          ctx.beginPath(); ctx.moveTo(p.x, p.y); ctx.lineTo(q.x, q.y);
+          ctx.strokeStyle = "rgba(" + base + "," + (0.16 * (1 - d / 120)) + ")";
+          ctx.lineWidth = 1; ctx.stroke();
+        }
+      }
+      var dm = Math.hypot(p.x - mouse.x, p.y - mouse.y);
+      if (dm < 150) {
+        ctx.beginPath(); ctx.moveTo(p.x, p.y); ctx.lineTo(mouse.x, mouse.y);
+        ctx.strokeStyle = "rgba(99,140,255," + (0.22 * (1 - dm / 150)) + ")";
+        ctx.stroke();
+      }
+    });
+    requestAnimationFrame(draw);
+  }
+  resize(); draw();
+  window.addEventListener("resize", resize);
+
+  /* ---------- Custom cursor ---------- */
+  var cur = $("#cursor"), dot = $("#cursorDot");
+  var cx = 0, cy = 0, tx = 0, ty = 0;
+  window.addEventListener("mousemove", function (e) {
+    tx = e.clientX; ty = e.clientY;
+    dot.style.transform = "translate(" + tx + "px," + ty + "px) translate(-50%,-50%)";
+  });
+  (function follow() {
+    cx += (tx - cx) * 0.16; cy += (ty - cy) * 0.16;
+    cur.style.transform = "translate(" + cx + "px," + cy + "px) translate(-50%,-50%)";
+    requestAnimationFrame(follow);
+  })();
+  $$("a,button,.card,.chips li").forEach(function (el) {
+    el.addEventListener("mouseenter", function () { cur.classList.add("grow"); });
+    el.addEventListener("mouseleave", function () { cur.classList.remove("grow"); });
+  });
+
+  /* ---------- 3D tilt on hover ---------- */
+  $$(".tilt").forEach(function (el) {
+    el.addEventListener("mousemove", function (e) {
+      var r = el.getBoundingClientRect();
+      var rx = ((e.clientY - r.top) / r.height - 0.5) * -10;
+      var ry = ((e.clientX - r.left) / r.width - 0.5) * 10;
+      el.style.transform = "perspective(900px) rotateX(" + rx + "deg) rotateY(" + ry + "deg)";
+    });
+    el.addEventListener("mouseleave", function () { el.style.transform = ""; });
+  });
+
+  /* ---------- Parallax hero photo ---------- */
+  var frame = $(".photo-frame");
+  window.addEventListener("scroll", function () {
+    if (window.innerWidth < 900 || !frame) return;
+    frame.style.marginTop = Math.min(window.scrollY * 0.06, 40) + "px";
+  }, { passive: true });
+
+  /* ---------- Contact form validation ---------- */
+  var form = $("#contactForm");
+  function setError(input, msg) {
+    input.parentElement.querySelector("small").textContent = msg || "";
+    return !msg;
+  }
+  form.addEventListener("submit", function (e) {
+    e.preventDefault();
+    var name = $("#name"), email = $("#email"), subject = $("#subject"), message = $("#message");
+    var ok = true;
+    ok = setError(name, name.value.trim().length < 2 ? "Please enter your name." : "") && ok;
+    ok = setError(email, /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email.value.trim()) ? "" : "Please enter a valid email.") && ok;
+    ok = setError(subject, subject.value.trim() ? "" : "Please add a subject.") && ok;
+    ok = setError(message, message.value.trim().length < 10 ? "Message should be at least 10 characters." : "") && ok;
+    if (!ok) return;
+
+    // No backend: open the user's mail client with the composed message.
+    var body = encodeURIComponent(message.value.trim() + "\n\n— " + name.value.trim() + " (" + email.value.trim() + ")");
+    window.location.href = "mailto:mahesiddiquee05@gmail.com?subject=" +
+      encodeURIComponent(subject.value.trim()) + "&body=" + body;
+    $("#formOk").hidden = false;
+    form.reset();
+    setTimeout(function () { $("#formOk").hidden = true; }, 6000);
+  });
+
+  /* ---------- Footer year ---------- */
+  $("#year").textContent = new Date().getFullYear();
+})();
